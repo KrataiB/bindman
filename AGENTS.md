@@ -4,15 +4,15 @@ A DNS record conversion utility that transforms DNS records between various prov
 
 ## Project Overview
 
-This project is a TypeScript-based CLI tool that converts DNS records from one format to another. It was created to solve the common problem of migrating DNS records between different providers (e.g., AWS SES to Cloudflare, generic CSV to Route53).
+This project is a TypeScript-based CLI tool and library that converts DNS records from one format to another. It was created to solve the common problem of migrating DNS records between different providers (e.g., AWS SES to Cloudflare, generic CSV to Route53).
 
 The tool uses a unified internal representation (`UnifiedRecord`) and supports pluggable input/output providers for different DNS formats.
 
 ## Technology Stack
 
-- **Runtime**: [Bun](https://bun.sh) v1.3.8+ (fast all-in-one JavaScript runtime)
+- **Runtime**: [Bun](https://bun.sh) v1.0.0+ (fast all-in-one JavaScript runtime)
 - **Language**: TypeScript 5.x
-- **Module System**: ES Modules (`"type": "module"")
+- **Module System**: ES Modules (`"type": "module"`)
 - **Build Tool**: [tsup](https://tsup.egoist.dev/) - Fast TypeScript bundler
 - **CLI Framework**: [Commander.js](https://github.com/tj/commander.js/) - Node.js command-line interface
 - **Dependencies**:
@@ -26,30 +26,53 @@ The tool uses a unified internal representation (`UnifiedRecord`) and supports p
 .
 ├── src/
 │   ├── cli/
-│   │   └── index.ts        # CLI implementation with Commander.js
+│   │   ├── commands/
+│   │   │   ├── convert.ts      # Convert command implementation
+│   │   │   └── index.ts        # Command exports
+│   │   ├── services/
+│   │   │   ├── conversion-service.ts  # CLI conversion service
+│   │   │   ├── provider-registry.ts   # Provider factory functions
+│   │   │   └── index.ts
+│   │   ├── utils/
+│   │   │   ├── error-handler.ts       # Error handling utilities
+│   │   │   ├── logger.ts              # Colored logging utilities
+│   │   │   └── index.ts
+│   │   ├── types.ts            # CLI type definitions
+│   │   └── index.ts            # CLI entry point and exports
 │   ├── core/
-│   │   └── converter.ts    # Core DNS conversion logic
+│   │   └── converter.ts        # Core DNS conversion logic
 │   ├── providers/
-│   │   ├── base.ts         # Base provider interfaces
-│   │   ├── input/          # Input providers (AWS SES, Generic CSV)
-│   │   └── output/         # Output providers (Cloudflare, Route53, JSON)
+│   │   ├── base.ts             # Base provider interfaces and abstract classes
+│   │   ├── input/
+│   │   │   ├── aws-ses.ts      # AWS SES CSV input provider
+│   │   │   ├── generic-csv.ts  # Generic CSV input provider
+│   │   │   └── index.ts
+│   │   ├── output/
+│   │   │   ├── cloudflare.ts   # Cloudflare BIND output provider
+│   │   │   ├── route53.ts      # Route53 JSON output provider
+│   │   │   ├── json.ts         # Plain JSON output provider
+│   │   │   └── index.ts
+│   │   └── index.ts
 │   ├── types/
-│   │   └── index.ts        # TypeScript type definitions
+│   │   └── index.ts            # Shared TypeScript types
 │   ├── utils/
-│   │   └── file.ts         # File utilities
-│   ├── index.ts            # Library entry point
-│   └── main.ts             # CLI entry point
-├── dist/                   # Built output (generated)
+│   │   ├── file.ts             # File utilities (readFile, writeFile, etc.)
+│   │   └── index.ts
+│   ├── index.ts                # Library entry point
+│   └── main.ts                 # CLI main entry point
+├── dist/                       # Built output (generated)
 ├── .github/
-│   └── workflows/          # GitHub Actions CI/CD
-│       ├── ci.yml          # CI workflow (build, test, lint)
-│       └── release.yml     # Release workflow
-├── tsup.config.ts          # Build configuration
-├── package.json            # Project configuration
-├── tsconfig.json           # TypeScript configuration
-├── bun.lock                # Bun lockfile
-├── dns-records.csv         # Sample input file
-└── AGENTS.md               # This file
+│   └── workflows/              # GitHub Actions CI/CD
+│       ├── ci.yml              # CI workflow (build, test, lint)
+│       └── release.yml         # Release workflow (GitHub release + npm publish)
+├── tsup.config.ts              # Build configuration
+├── package.json                # Project configuration
+├── tsconfig.json               # TypeScript configuration
+├── bun.lock                    # Bun lockfile
+├── dns-records.csv             # Sample input file
+├── README.md                   # User documentation
+├── LICENSE                     # MIT License
+└── AGENTS.md                   # This file
 ```
 
 ## Architecture
@@ -68,17 +91,19 @@ The tool uses a unified internal representation (`UnifiedRecord`) and supports p
    ```
 
 2. **Input Providers** - Parse various input formats into `UnifiedRecord[]`:
-   - `aws-ses` - Parses AWS SES CSV exports with special handling for:
+   - `AWSSESInputProvider` - Parses AWS SES CSV exports with special handling for:
      - Duplicate domain name detection (e.g., `mail.example.com.mail.example.com` → `mail.example.com`)
      - MX record priority extraction from value field
-   - `generic-csv` - Standard CSV with flexible column names
+   - `GenericCSVInputProvider` - Standard CSV with flexible column names
 
 3. **Output Providers** - Convert `UnifiedRecord[]` to target formats:
-   - `cloudflare` - BIND zone file format for Cloudflare bulk import
-   - `route53-json` - AWS Route53 ChangeResourceRecordSets API format
-   - `json` - Pretty-printed JSON for general use
+   - `CloudflareOutputProvider` - BIND zone file format for Cloudflare bulk import
+   - `Route53OutputProvider` - AWS Route53 ChangeResourceRecordSets API format
+   - `JSONOutputProvider` - Pretty-printed JSON for general use
 
-4. **CLI** - Modern command-line interface with:
+4. **DNSConverter** - Core conversion class that orchestrates input/output providers
+
+5. **CLI** - Modern command-line interface with:
    - Type-safe argument parsing via Commander.js
    - Colored output with emoji icons
    - Helpful error messages with suggestions
@@ -143,22 +168,45 @@ bun run convert -- -i records.csv -t generic-csv -T route53-json -o output.json
    - Triggers on push/PR to main/master
    - Jobs:
      - `build`: Type check, build, and upload artifacts
-     - `test`: Run tests (currently placeholder)
-     - `lint`: Run linter (currently placeholder)
+     - `test`: Run tests (continue-on-error)
+     - `lint`: Run linter (continue-on-error)
 
 2. **Release Workflow** (`.github/workflows/release.yml`):
    - Triggers on version tags (`v*`)
    - Creates GitHub Release with build artifacts
-   - Optional npm publishing (commented out)
+   - Publishes to npm (requires `NPM_TOKEN` secret)
+
+3. **Dependabot** (`.github/dependabot.yml`):
+   - Automatically checks for dependency updates weekly
+   - Monitors npm (package.json) and GitHub Actions
+   - Groups patch and minor updates to reduce PR noise
+   - Auto-assigns reviewers and labels
 
 ### Releasing
 
 ```bash
-# Tag a new version
-git tag v1.0.1
-git push origin v1.0.1
+# Update version
+npm version patch   # or minor/major
 
-# GitHub Actions will automatically create a release
+# Push with tags
+git push origin main --tags
+
+# GitHub Actions will automatically:
+# 1. Create a GitHub Release
+# 2. Publish to npm
+```
+
+### Manual Publishing
+
+```bash
+# Build first
+bun run build
+
+# Publish to npm
+npm publish
+
+# For first-time scoped package
+npm publish --access public
 ```
 
 ## Input/Output Format Details
@@ -171,8 +219,8 @@ Example:
 ```csv
 Type,Name,Value
 CNAME,abc._domainkey.example.com,abc.dkim.amazonses.com
-MX,mail.example.com.example.com,10 feedback-smtp.us-east-1.amazonses.com
-TXT,mail.example.com.example.com,"v=spf1 include:amazonses.com ~all"
+MX,mail.example.com,10 feedback-smtp.us-east-1.amazonses.com
+TXT,mail.example.com,"v=spf1 include:amazonses.com ~all"
 ```
 
 Special handling:
@@ -228,24 +276,28 @@ Currently, this project does not have an automated test suite. To verify functio
 
 ## Extending the Tool
 
-To add a new input provider:
+### Adding a New Input Provider
+
 1. Create a new file in `src/providers/input/`
 2. Extend `BaseInputProvider`
 3. Implement `parse(fileContent: string): UnifiedRecord[]`
-4. Export from `src/providers/input/index.ts`
+4. Add to `src/providers/input/index.ts`
+5. Register in `src/cli/services/provider-registry.ts`
+6. Add to `InputType` in `src/cli/types.ts`
 
-To add a new output provider:
+### Adding a New Output Provider
+
 1. Create a new file in `src/providers/output/`
 2. Extend `BaseOutputProvider`
 3. Implement `format(records: UnifiedRecord[]): string`
 4. Add `fileExtension` property
-5. Export from `src/providers/output/index.ts`
-
-To register new providers in CLI:
-1. Add the type to `InputType` or `OutputType` in `src/cli/index.ts`
-2. Add to the provider factory functions
+5. Add to `src/providers/output/index.ts`
+6. Register in `src/cli/services/provider-registry.ts`
+7. Add to `OutputType` in `src/cli/types.ts`
 
 ## Dependencies Update
+
+### Manual Update
 
 ```bash
 # Update all dependencies
@@ -255,9 +307,28 @@ bun update
 bun outdated
 ```
 
+### Automated Updates (Dependabot)
+
+This project uses Dependabot for automated dependency updates:
+
+- **Schedule**: Weekly (Mondays at 09:00)
+- **Ecosystems monitored**:
+  - npm (package.json dependencies)
+  - GitHub Actions (workflow files)
+- **Features**:
+  - Groups patch updates into a single PR
+  - Groups minor updates (excluding typescript and tsup)
+  - Auto-labels PRs with "dependencies"
+  - Limits open PRs to 10 for npm, 5 for actions
+
+To customize, edit `.github/dependabot.yml`.
+
+**Note**: Dependabot monitors package.json but the project uses Bun. After Dependabot creates a PR, you may need to run `bun install` to update `bun.lock`.
+
 ## Notes
 
 - Default TTL is 3600 seconds (1 hour) if not specified in input
 - TXT record content in Cloudflare format is wrapped in double quotes
 - MX record priority is extracted and stored separately in unified format
 - Output files are named `output.json` for JSON formats or `output.txt` for text formats (unless overridden with `-o`)
+- The CLI supports both `dns-convert` and `bindman` as command names

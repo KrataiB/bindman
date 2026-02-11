@@ -1,7 +1,7 @@
 # bindman
 
 [![npm version](https://badge.fury.io/js/bindman.svg)](https://www.npmjs.com/package/bindman)
-[![CI](https://github.com/username/bindman/actions/workflows/ci.yml/badge.svg)](https://github.com/username/bindman/actions)
+[![CI](https://github.com/krataib/bindman/actions/workflows/ci.yml/badge.svg)](https://github.com/krataib/bindman/actions)
 
 A DNS record conversion utility that transforms DNS records between various provider formats.
 
@@ -109,13 +109,33 @@ console.log(result.content);
 ### Available Providers
 
 **Input Providers:**
-- `AWSSESInputProvider` - Parse AWS SES CSV format
-- `GenericCSVInputProvider` - Parse generic CSV format
+- `AWSSESInputProvider` - Parse AWS SES CSV format with special handling for duplicate domain names
+- `GenericCSVInputProvider` - Parse generic CSV format with flexible column names
 
 **Output Providers:**
-- `CloudflareOutputProvider` - Generate Cloudflare BIND format
-- `Route53OutputProvider` - Generate Route53 JSON format
-- `JSONOutputProvider` - Generate plain JSON
+- `CloudflareOutputProvider` - Generate Cloudflare BIND zone file format
+- `Route53OutputProvider` - Generate Route53 JSON format for ChangeResourceRecordSets API
+- `JSONOutputProvider` - Generate pretty-printed JSON
+
+**Types:**
+- `UnifiedRecord` - Internal DNS record representation
+- `DNSRecordType` - Supported DNS record types
+- `CLIOptions` - CLI configuration options
+
+### Utility Functions
+
+```typescript
+import { readFile, writeFile, fileExists, FileError } from 'bindman';
+
+// Read file with proper error handling
+const content = readFile('dns-records.csv');
+
+// Write file with auto-create directory
+writeFile('output.txt', 'content');
+
+// Check if file exists
+const exists = fileExists('dns-records.csv');
+```
 
 ## Input Format Examples
 
@@ -124,11 +144,22 @@ console.log(result.content);
 ```csv
 Type,Name,Value
 CNAME,abc._domainkey.example.com,abc.dkim.amazonses.com
-MX,mail.example.com.example.com,10 feedback-smtp.us-east-1.amazonses.com
-TXT,mail.example.com.example.com,"v=spf1 include:amazonses.com ~all"
+MX,mail.example.com,10 feedback-smtp.us-east-1.amazonses.com
+TXT,mail.example.com,"v=spf1 include:amazonses.com ~all"
 ```
 
+**Special handling:**
+- Duplicate domain detection: Automatically fixes domains like `mail.example.com.example.com` → `mail.example.com`
+- MX priority extraction: Extracts priority from value field (e.g., "10 mail.server.com")
+
 ### Generic CSV Format
+
+Flexible column names accepted:
+- Type: `type` or `Type`
+- Name: `name` or `Name`
+- Content: `content`, `Value`, or `Content`
+- Priority: `priority` (optional, for MX records)
+- TTL: `ttl` (optional, defaults to 3600)
 
 ```csv
 type,name,content,ttl
@@ -137,13 +168,41 @@ CNAME,www.example.com,example.com,3600
 MX,mail.example.com,10 mail.server.com,3600
 ```
 
+## Output Format Examples
+
+### Cloudflare (BIND Zone File)
+
+```
+abc._domainkey.example.com    3600    IN    CNAME    abc.dkim.amazonses.com
+mail.example.com              3600    IN    MX       10 feedback-smtp.us-east-1.amazonses.com
+mail.example.com              3600    IN    TXT      "v=spf1 include:amazonses.com ~all"
+```
+
+### Route53 JSON
+
+```json
+{
+  "Changes": [
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "abc._domainkey.example.com",
+        "Type": "CNAME",
+        "TTL": 3600,
+        "ResourceRecords": [{"Value": "abc.dkim.amazonses.com"}]
+      }
+    }
+  ]
+}
+```
+
 ## Development
 
 ### Setup
 
 ```bash
 # Clone the repository
-git clone https://github.com/username/bindman.git
+git clone https://github.com/krataib/bindman.git
 cd bindman
 
 # Install dependencies
@@ -170,11 +229,24 @@ bun run convert      # Run CLI via source
 
 ```
 src/
-├── cli/           # CLI implementation
-├── core/          # Core converter logic
-├── providers/     # Input/output providers
-├── types/         # TypeScript types
-└── utils/         # Utilities
+├── cli/
+│   ├── commands/       # CLI command implementations
+│   ├── services/       # CLI services (conversion, provider registry)
+│   ├── utils/          # CLI utilities (logger, error handler)
+│   ├── types.ts        # CLI type definitions
+│   └── index.ts        # CLI entry point
+├── core/
+│   └── converter.ts    # Core DNS conversion logic
+├── providers/
+│   ├── base.ts         # Base provider interfaces and classes
+│   ├── input/          # Input providers
+│   └── output/         # Output providers
+├── types/
+│   └── index.ts        # Shared TypeScript types
+├── utils/
+│   └── file.ts         # File utilities
+├── index.ts            # Library entry point
+└── main.ts             # CLI main entry
 ```
 
 ## CI/CD
@@ -186,9 +258,16 @@ This project uses GitHub Actions for:
 To publish a new version:
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+# Update version in package.json
+npm version patch   # or minor/major
+
+# Push with tags
+git push origin main --tags
 ```
+
+The release workflow will:
+1. Create a GitHub Release with build artifacts
+2. Publish the package to npm automatically
 
 ## License
 

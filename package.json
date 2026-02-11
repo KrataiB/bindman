@@ -47,16 +47,16 @@
     "csv",
     "dns-records"
   ],
-  "author": "",
+  "author": "krataib",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/username/bindman.git"
+    "url": "git+https://github.com/krataib/bindman.git"
   },
   "bugs": {
-    "url": "https://github.com/username/bindman/issues"
+    "url": "https://github.com/krataib/bindman/issues"
   },
-  "homepage": "https://github.com/username/bindman#readme",
+  "homepage": "https://github.com/krataib/bindman#readme",
   "devDependencies": {
     "@types/bun": "latest",
     "@types/node": "^25.2.3",
