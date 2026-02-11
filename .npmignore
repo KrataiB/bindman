@@ -1,0 +1,26 @@
+# Source files
+src/
+tsconfig.json
+tsup.config.ts
+
+# Development files
+.github/
+.vscode/
+*.test.ts
+*.spec.ts
+
+# Build artifacts (only dist/ is included via files field)
+# But exclude these just in case
+node_modules/
+*.log
+
+# Sample files
+dns-records.csv
+output.txt
+output.json
+*.csv
+
+# Misc
+.DS_Store
+.env
+.env.local

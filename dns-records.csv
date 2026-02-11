@@ -1,0 +1,4 @@
+Type,Name,Value
+CNAME,abc._domainkey.example.com,abc.dkim.amazonses.com
+MX,mail.example.com,10 feedback-smtp.us-east-1.amazonses.com
+TXT,mail.example.com,"v=spf1 include:amazonses.com ~all"

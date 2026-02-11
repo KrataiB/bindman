@@ -1,0 +1,75 @@
+{
+  "name": "bindman",
+  "version": "1.0.0",
+  "description": "DNS Record Converter - Convert between AWS SES, Cloudflare, Route53, and generic CSV formats",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "import": "./dist/cli.js"
+    }
+  },
+  "bin": {
+    "dns-convert": "dist/cli.js",
+    "bindman": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "build:watch": "tsup --watch",
+    "convert": "bun run src/main.ts",
+    "dev": "bun run src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'Add linter config if needed'",
+    "test": "echo 'Add test runner config if needed'",
+    "ci": "bun run typecheck && bun run build",
+    "prepublishOnly": "bun run ci"
+  },
+  "keywords": [
+    "dns",
+    "converter",
+    "cloudflare",
+    "route53",
+    "aws-ses",
+    "bind",
+    "cli",
+    "csv",
+    "dns-records"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/username/bindman.git"
+  },
+  "bugs": {
+    "url": "https://github.com/username/bindman/issues"
+  },
+  "homepage": "https://github.com/username/bindman#readme",
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^25.2.3",
+    "tsup": "^8.5.1",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@types/papaparse": "^5.5.2",
+    "commander": "^14.0.3",
+    "papaparse": "^5.5.3"
+  },
+  "engines": {
+    "bun": ">=1.0.0",
+    "node": ">=18.0.0"
+  }
+}
