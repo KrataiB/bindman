@@ -1,6 +1,6 @@
 {
   "name": "bindman",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DNS Record Converter - Convert between AWS SES, Cloudflare, Route53, and generic CSV formats",
   "type": "module",
   "main": "dist/index.js",
