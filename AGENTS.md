@@ -331,4 +331,4 @@ To customize, edit `.github/dependabot.yml`.
 - TXT record content in Cloudflare format is wrapped in double quotes
 - MX record priority is extracted and stored separately in unified format
 - Output files are named `output.json` for JSON formats or `output.txt` for text formats (unless overridden with `-o`)
-- The CLI supports both `dns-convert` and `bindman` as command names
+- The CLI command name is `bindman` (defined in package.json bin)

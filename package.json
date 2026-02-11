@@ -17,7 +17,6 @@
     }
   },
   "bin": {
-    "dns-convert": "dist/cli.js",
     "bindman": "dist/cli.js"
   },
   "files": [

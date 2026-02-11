@@ -45,7 +45,7 @@ export function buildConvertCommand(): Command {
  */
 export function createConvertProgram(): Command {
   const program = new Command()
-    .name('dns-convert')
+    .name('bindman')
     .description('Convert DNS records between various formats (AWS SES, Cloudflare, Route53, etc.)')
     .version('1.0.0', '-v, --version', 'Display version number')
     .helpOption('-h, --help', 'Display help for command')

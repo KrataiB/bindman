@@ -45,13 +45,13 @@ npx bindman -i dns-records.csv -t aws-ses -T cloudflare
 
 ```bash
 # Convert AWS SES CSV to Cloudflare BIND format
-dns-convert -i dns-records.csv -t aws-ses -T cloudflare
+bindman -i dns-records.csv -t aws-ses -T cloudflare
 
 # Convert generic CSV to Route53 JSON
 bindman -i records.csv -t generic-csv -T route53-json -o output.json
 
 # Show help
-dns-convert --help
+bindman --help
 ```
 
 ### CLI Options
